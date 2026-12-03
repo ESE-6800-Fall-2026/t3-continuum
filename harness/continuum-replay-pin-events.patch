@@ -1,0 +1,6 @@
+--- a/vllm/v1/core/sched/scheduler.py
++++ b/vllm/v1/core/sched/scheduler.py
+@@ -206,2 +206,3 @@
+                 self.pinned_requests.remove((latest_pin_end_request, latest_pin_end_time))
++                self.continuum_recorder.request_unpinned(latest_pin_end_request)
+                 return latest_pin_end_request, True

@@ -1,0 +1,11 @@
+--- a/lmcache/v1/cache_engine.py
++++ b/lmcache/v1/cache_engine.py
+@@ -511,3 +511,3 @@
+             " size: %.4f gb,"
+-            " cost %.4f ms, throughput: %.4f GB/s;",
++            " cost %.4f ms, throughput: %.4f GB/s; request_id=%s",
+             retrieved_tokens,
+@@ -518,2 +518,3 @@
+             tot_kv_size / onload_time / 1024**3 if onload_time > 0 else 0,
++            kwargs.get("req_id"),
+         )

@@ -1,0 +1,33 @@
+{
+  "trace_source": "ngspice inverter sizing (reciprocal-width interpolation)",
+  "trace_hashes": {
+    "ngspice-load-060": "4c052b45879d91fea28cfb6c8e4224cd019107912193e3035e9538afc5d8de27",
+    "ngspice-load-065": "20d00bb9ce838edf580efac94420a5bfc98819451ac197313e7c41d3ea405ff0",
+    "ngspice-load-070": "e6e6fcada5620b36a1b06c9809a3cf7dd7adb086eeb15ca5944c66efeda2fb0c",
+    "ngspice-load-075": "464199f0a82d03898db8c55d840c86daac0a3893b0760cae31d34b2d01f934a6",
+    "ngspice-load-080": "ae3fd1de08bf382c0bc0c20849618647d78c2ed14d4fee8a92a59409a5f85ecb",
+    "ngspice-load-085": "2223a9f2c200f0be304ccd3a49a7128f8c1729c768c8ddcaca8d4aa36794c8ab",
+    "ngspice-load-090": "d6a7d2a08ee8d1ac7c802148cd801a19f2a430501fe6d79d061af3bcc16bb74f",
+    "ngspice-load-095": "2d5d57c25fd9fbb45fd4844c621a3d9a6d0e31783f756e9410ac5ed5b406f79c",
+    "ngspice-load-100": "f02501935aefeb7ec985d1bbe139345fc577b8efcce8398805ce6fb8a8a41f50",
+    "ngspice-load-105": "a35df6586d09099095323efe7af09d1dae4b058c3f2846dde4f7b9089b12db66",
+    "ngspice-load-110": "64beb5398133573a06cfc548f4e86468c894666049ac9ce6c5895438e42e6239",
+    "ngspice-load-115": "4b867fc6565f98269c7a2ef9d15c4742bfa6b3e8f83953a4210e028c129e1afd",
+    "ngspice-load-120": "a2f798a2c42509739fcd152360ce5a43c057045b089cedac08e0cbeccfde41d3",
+    "ngspice-load-125": "372eb81e59fbef9ebee02370bc0295d53cd92275cb035ee7ec792d7ceccedda9",
+    "ngspice-load-130": "ee64013b5f363dd59756fdc64b91e5603750e21d3c1664a7eece65e8dc3a6f65",
+    "ngspice-load-135": "0b31527912bd4805a382c16475c8712e84b20f24b16d42a113392c1d376a9c70",
+    "ngspice-load-140": "f5104076d504cf4e4dfaa6a07b8d6e21f14ae4e04820adad3326d84b7d475916",
+    "ngspice-load-145": "d1e96372d0a1dd07804a1b0924c34df03fff06bcf06a0ab82bafeaa0db058279",
+    "ngspice-load-150": "c531cc3f5f56210b4d3155ee667450eeb3c83bddd2a9030b6090f7b566d1a77d",
+    "ngspice-load-155": "9ec0e9102423c79a957770af8acdacbd6001fcd9f7479d4c6ea8cd2d2f9a326d",
+    "ngspice-load-160": "ac72907db03c5221edf2b9c6b2ff21ad810390989cbfa1173f228b74e7a9fce9",
+    "ngspice-load-165": "2d592efcf29294f4ddac522b13428a0fff591b19fde862498fa80153b03d56ca",
+    "ngspice-load-170": "2e2b5ec0486e577de1f394479d24c4433db12d03fd2cd5e0f4d5022ebd1d8c35",
+    "ngspice-load-175": "4013625dae182f51a27cba79b5a80ca02b4b7fdcc1c5f021a695ecbf3c009fd1"
+  },
+  "seed": 41,
+  "arrival_rates": {
+    "ngspice": 7.0
+  }
+}

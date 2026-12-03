@@ -1,0 +1,15 @@
+--- a/vllm/v1/core/estimate_with_func.py
++++ b/vllm/v1/core/estimate_with_func.py
+@@ -2,2 +2,3 @@
+ from typing import Optional
++from os import getenv
+ import time
+@@ -103,2 +104,3 @@
+     ):
++        self.disable_pinning = getenv("CONTINUUM_DISABLE_KV_PINNING") == "1"
+         self.func_call_to_exec_time: dict[str, float] = {}
+@@ -150,3 +152,3 @@
+     def set_up_pin(self, request: Request) -> float:
+-        if request.this_func_call is None:
++        if self.disable_pinning or request.this_func_call is None:
+             return 0

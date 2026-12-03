@@ -1,0 +1,290 @@
+diff --git a/vllm/v1/core/estimate_with_func.py b/vllm/v1/core/estimate_with_func.py
+index 983c0aa..2f456e7 100644
+--- a/vllm/v1/core/estimate_with_func.py
++++ b/vllm/v1/core/estimate_with_func.py
+@@ -4,6 +4,7 @@ from os import getenv
+ import time
+ import re
+ from vllm.logger import init_logger
++from vllm.v1.core.adaptive_ttl import AdaptiveTTL, load_prefill_profile, load_tool_history
+ from vllm.transformers_utils.tokenizer import AnyTokenizer, get_tokenizer
+ 
+ logger = init_logger(__name__)
+@@ -48,6 +49,12 @@ class Continuum_Recorder:
+     def request_unpinned(self, request: Request):
+         self.job_id_to_history[request.job_id].append({"unpinned_time": time.time()})
+ 
++    def ttl_decision(self, request: Request, decision: dict):
++        self.job_id_to_history[request.job_id].append({"ttl_decision_time": time.time(), **decision})
++
++    def pin_released_for_space(self, request: Request):
++        self.job_id_to_history[request.job_id].append({"pin_released_for_space_time": time.time()})
++
+     def request_waiting_to_running(self, request: Request, prompt_length: int, hit_length: int = 0):
+         self.job_id_to_history[request.job_id].append({
+             "waiting_to_running": time.time(),
+@@ -105,6 +112,25 @@ class ToolCallEstimator:
+         self.disable_pinning = getenv("CONTINUUM_DISABLE_KV_PINNING") == "1"
+         self.func_call_to_exec_time: dict[str, float] = {}
+         self.record_func_call_to_exec_time: dict[str, list[float]] = {}
++        # adaptive ttl (continuum-adaptive-ttl.patch). the default
++        # "fixed" policy keeps the preview's two-second rule unchanged.
++        self.ttl_policy = getenv("CONTINUUM_TTL_POLICY", "fixed")
++        self.adaptive_ttl: Optional[AdaptiveTTL] = None
++        self.last_ttl_decision: Optional[dict] = None
++        if self.ttl_policy == "adaptive":
++            profile_path = getenv("CONTINUUM_PREFILL_PROFILE")
++            if not profile_path:
++                raise ValueError("CONTINUUM_TTL_POLICY=adaptive requires CONTINUUM_PREFILL_PROFILE")
++            history_path = getenv("CONTINUUM_TOOL_HISTORY")
++            self.adaptive_ttl = AdaptiveTTL(
++                load_prefill_profile(profile_path),
++                load_tool_history(history_path) if history_path else None,
++                min_samples=int(getenv("CONTINUUM_TTL_MIN_SAMPLES", "100")),
++                queue_window=int(getenv("CONTINUUM_TTL_QUEUE_WINDOW", "32")),
++            )
++            logger.info("Adaptive TTL enabled with profile %s and history %s", profile_path, history_path)
++        elif self.ttl_policy != "fixed":
++            raise ValueError(f"unknown CONTINUUM_TTL_POLICY: {self.ttl_policy}")
+ 
+         self.job_to_history: dict[str, list[dict[str, float]]] = {}
+ 
+@@ -140,6 +166,8 @@ class ToolCallEstimator:
+         last_departure_time = self.job_to_history[job_id][-1]["departure_time"]
+         func = self.job_to_history[job_id][-1]["func_call"]
+         exec_time = time.time() - last_departure_time
++        if self.adaptive_ttl is not None:
++            self.adaptive_ttl.observe_tool_duration(func, exec_time)
+ 
+         if func not in self.record_func_call_to_exec_time:
+             self.record_func_call_to_exec_time[func] = [exec_time]
+@@ -152,6 +180,11 @@ class ToolCallEstimator:
+     def set_up_pin(self, request: Request) -> float:
+         if self.disable_pinning or request.this_func_call is None:
+             return 0
++
++        if self.adaptive_ttl is not None:
++            decision = self.adaptive_ttl.choose(request.this_func_call, request.num_tokens)
++            self.last_ttl_decision = decision.as_dict()
++            return decision.ttl_seconds
+         
+         this_func_call_exec_time = self.get_func_call_exec_time(request.this_func_call) or 0.0
+ 
+@@ -160,6 +193,16 @@ class ToolCallEstimator:
+         
+         return FIXED_THRESHOLD_CONTINUUM
+ 
++    def pop_ttl_decision(self) -> Optional[dict]:
++        decision, self.last_ttl_decision = self.last_ttl_decision, None
++        return decision
++
++    def program_finished(self, request: Request) -> None:
++        if self.adaptive_ttl is None or request.job_id not in self.job_to_history:
++            return
++        turns = sum("arrival_time" in event for event in self.job_to_history[request.job_id])
++        self.adaptive_ttl.observe_program_turns(turns)
++
+     def request_arrives(self, request: Request) -> None:
+         logger.info(f"Request job id arriving: {request.job_id}, time is {time.time()}")
+         # this is called when a job arrives in scheduler.py, if job is new, create an entry,
+diff --git a/vllm/v1/core/sched/request_queue.py b/vllm/v1/core/sched/request_queue.py
+index c76967c..326667e 100644
+--- a/vllm/v1/core/sched/request_queue.py
++++ b/vllm/v1/core/sched/request_queue.py
+@@ -8,9 +8,10 @@ from abc import ABC, abstractmethod
+ from collections import deque
+ from collections.abc import Iterable, Iterator
+ from enum import Enum
++import os
+ from typing import Tuple
+ 
+-from vllm.v1.request import Request
++from vllm.v1.request import Request, RequestStatus
+ from vllm.v1.core.kv_cache_manager import KVCacheManager
+ from vllm.distributed.kv_transfer.kv_connector.v1.base import KVConnectorBase_V1
+ import time
+@@ -223,6 +224,8 @@ class ContinuumRequestQueue(deque[Request], RequestQueue):
+         super().__init__()
+         # Track the first entry time for each job_id
+         self.job_id_first_entry_time: dict[str, float] = {}
++        # sec. 4.3: preempted requests go first (continuum-adaptive-ttl.patch).
++        self.preempted_first = os.getenv("CONTINUUM_PAPER_EVICTION") == "1"
+    
+     def add_request(self, request: Request) -> None:
+         """Add a request to the queue according to FCFS policy."""
+@@ -241,6 +244,12 @@ class ContinuumRequestQueue(deque[Request], RequestQueue):
+     def peek_request(self, pinned_requests: list[Tuple[Request, float]], kv_cache_manager: KVCacheManager, connector: KVConnectorBase_V1) -> Request:
+         if not self:
+             raise IndexError("peek from an empty queue")
++        if self.preempted_first:
++            preempted = [request for request in self if request.status == RequestStatus.PREEMPTED]
++            if preempted:
++                return min(preempted, key=lambda request: self.job_id_first_entry_time.get(
++                    request.job_id, request.arrival_time))
++
+         # Extract just the requests from pinned_requests tuples
+         pinned_request_job_id_set = {req.job_id for req, _ in pinned_requests}
+ 
+diff --git a/vllm/v1/core/sched/scheduler.py b/vllm/v1/core/sched/scheduler.py
+index a8ef8e8..f58b017 100644
+--- a/vllm/v1/core/sched/scheduler.py
++++ b/vllm/v1/core/sched/scheduler.py
+@@ -4,6 +4,7 @@
+ from __future__ import annotations
+ 
+ import itertools
++import os
+ import time
+ from collections import defaultdict
+ from collections.abc import Iterable
+@@ -139,6 +140,15 @@ class Scheduler(SchedulerInterface):
+         self.pinned_requests: list[Tuple[Request, float]] = []
+         # Track the first entry time for each job_id in running queue (for job_id level FCFS)
+         self.running_job_id_first_entry_time: dict[str] = {}
++        # adaptive ttl bookkeeping (continuum-adaptive-ttl.patch).
++        # follow-ups that arrive without a pin: request_id -> (arrival, prior context tokens).
++        self.adaptive_followups: dict[str, tuple[float, int]] = {}
++        # context tokens of each program's most recently finished request.
++        self.adaptive_prior_tokens: dict[str, int] = {}
++        # wall time at which each running request was preempted.
++        self.adaptive_preempted_at: dict[str, float] = {}
++        # sec. 5.2 pin release under memory pressure; off keeps the preview's behavior.
++        self.paper_pin_eviction = os.getenv("CONTINUUM_PAPER_EVICTION") == "1"
+         # Track prefill start time for throughput measurement
+         self.request_prefill_start_time: dict[str, float] = {}
+         # The request IDs that are finished in between the previous and the
+@@ -261,6 +271,33 @@ class Scheduler(SchedulerInterface):
+             if req.job_id == request.job_id:
+                 return True
+         return False
++
++    def _release_pin_for_space(self, request: Request) -> bool:
++        """Free one pinned request of another program, latest program arrival first (Sec. 5.2)."""
++        candidates = [(req, end_time) for req, end_time in self.pinned_requests
++                      if req.job_id != request.job_id]
++        if not candidates:
++            return False
++        victim, end_time = max(candidates, key=lambda item: self.running_job_id_first_entry_time.get(
++            item[0].job_id, item[0].arrival_time))
++        self.continuum_recorder.pin_released_for_space(victim)
++        self.unpin_request(victim, end_time)
++        return True
++
++    def _observe_adaptive_admission(self, request: Request, num_computed_tokens: int) -> None:
++        followup = self.adaptive_followups.pop(request.request_id, None)
++        if followup is None or self.tool_call_estimator.adaptive_ttl is None:
++            return
++        arrived_at, prior_tokens = followup
++        # the prior request's final token is never cached and only full blocks are
++        # reused, so full reuse leaves fewer than one block of the prior context.
++        if num_computed_tokens + self.block_size < prior_tokens:
++            self.tool_call_estimator.adaptive_ttl.observe_eviction_delay(time.time() - arrived_at)
++
++    def _observe_adaptive_resume(self, request: Request) -> None:
++        preempted_at = self.adaptive_preempted_at.pop(request.request_id, None)
++        if preempted_at is not None and self.tool_call_estimator.adaptive_ttl is not None:
++            self.tool_call_estimator.adaptive_ttl.observe_eviction_delay(time.time() - preempted_at)
+     
+     def schedule(self) -> SchedulerOutput:
+         # NOTE(woosuk) on the scheduling algorithm:
+@@ -358,6 +395,9 @@ class Scheduler(SchedulerInterface):
+                     logger.debug(f"New blocks is None")
+                 
+                 if new_blocks is None:
++                    if (self.policy == SchedulingPolicy.CONTINUUM and self.paper_pin_eviction
++                            and self._release_pin_for_space(request)):
++                        continue
+                     # The request cannot be scheduled.
+                     # Preempt the lowest-priority request.
+                     is_unpin = False
+@@ -396,6 +436,8 @@ class Scheduler(SchedulerInterface):
+                     else:
+                         preempted_req.status = RequestStatus.PREEMPTED
+                         preempted_req.num_computed_tokens = 0
++                        if self.tool_call_estimator.adaptive_ttl is not None:
++                            self.adaptive_preempted_at[preempted_req.request_id] = time.time()
+                         if self.log_stats:
+                             preempted_req.record_event(
+                                 EngineCoreEventType.PREEMPTED, scheduled_timestamp)
+@@ -617,15 +659,20 @@ class Scheduler(SchedulerInterface):
+                     num_encoder_tokens = 0
+ 
+                 # NOTE (Hanchen) This is allocating new slots. We have already decided to schedule this request
+-                new_blocks = self.kv_cache_manager.allocate_slots(
+-                    request,
+-                    num_new_tokens + num_external_computed_tokens,
+-                    num_new_local_computed_tokens,
+-                    new_computed_blocks,
+-                    num_lookahead_tokens=effective_lookahead_tokens,
+-                    delay_cache_blocks=load_kv_async,
+-                    num_encoder_tokens=num_encoder_tokens,
+-                )
++                while True:
++                    new_blocks = self.kv_cache_manager.allocate_slots(
++                        request,
++                        num_new_tokens + num_external_computed_tokens,
++                        num_new_local_computed_tokens,
++                        new_computed_blocks,
++                        num_lookahead_tokens=effective_lookahead_tokens,
++                        delay_cache_blocks=load_kv_async,
++                        num_encoder_tokens=num_encoder_tokens,
++                    )
++                    if (new_blocks is not None or self.policy != SchedulingPolicy.CONTINUUM
++                            or not self.paper_pin_eviction
++                            or not self._release_pin_for_space(request)):
++                        break
+ 
+                 if new_blocks is None:
+                     #print(f"Request {request.request_id} cannot be scheduled due to no slots")
+@@ -674,6 +721,7 @@ class Scheduler(SchedulerInterface):
+                         prompt_length=request.num_prompt_tokens,
+                         hit_length=num_computed_tokens
+                     )
++                    self._observe_adaptive_admission(request, num_computed_tokens)
+                     scheduled_new_reqs.append(request)
+                 elif request.status == RequestStatus.PREEMPTED:
+                     self.continuum_recorder.request_evicted_to_running(
+@@ -681,6 +729,7 @@ class Scheduler(SchedulerInterface):
+                         prompt_length=request.num_prompt_tokens,
+                         hit_length=num_computed_tokens
+                     )
++                    self._observe_adaptive_resume(request)
+                     scheduled_resumed_reqs.append(request)
+                 else:
+                     raise RuntimeError(
+@@ -1278,6 +1327,10 @@ class Scheduler(SchedulerInterface):
+         # Track the first entry time for this job_id if not already recorded
+         if request.job_id not in self.running_job_id_first_entry_time:
+             self.running_job_id_first_entry_time[request.job_id] = request.arrival_time
++        if self.tool_call_estimator.adaptive_ttl is not None:
++            prior_tokens = self.adaptive_prior_tokens.get(request.job_id)
++            if prior_tokens is not None and not self.is_pinned(request):
++                self.adaptive_followups[request.request_id] = (time.time(), prior_tokens)
+         self.waiting.add_request(request)
+         self.requests[request.request_id] = request
+         if self.log_stats:
+@@ -1331,6 +1384,14 @@ class Scheduler(SchedulerInterface):
+         assert request.is_finished()
+         self.tool_call_estimator.request_finished(request)
+         self.continuum_recorder.request_finished(request)
++        if self.tool_call_estimator.adaptive_ttl is not None:
++            self.adaptive_followups.pop(request.request_id, None)
++            self.adaptive_preempted_at.pop(request.request_id, None)
++            if request.is_last_step:
++                self.adaptive_prior_tokens.pop(request.job_id, None)
++                self.tool_call_estimator.program_finished(request)
++            else:
++                self.adaptive_prior_tokens[request.job_id] = request.num_tokens
+ 
+         # NOTE (Hanchen) in unpin, we need to make sure it is not delay free blocks because it could be still waiting for transfer, need to copy something similar to the kv_xfer_params
+ 
+@@ -1358,6 +1419,9 @@ class Scheduler(SchedulerInterface):
+         #############
+         if self.policy == SchedulingPolicy.CONTINUUM and not request.is_last_step:
+             length_of_pin = self.tool_call_estimator.set_up_pin(request)
++            decision = self.tool_call_estimator.pop_ttl_decision()
++            if decision is not None:
++                self.continuum_recorder.ttl_decision(request, decision)
+ 
+             #print(f"Setting up pin for request {request.request_id} with length {length_of_pin}")
+             #Floating point error

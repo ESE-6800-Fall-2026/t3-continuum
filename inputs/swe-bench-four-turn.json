@@ -1,0 +1,37 @@
+{
+  "seed": 6802,
+  "arrival_rates": {
+    "low": 0.1,
+    "light": 0.5,
+    "pressure": 7.0,
+    "rate-1": 1.0,
+    "rate-2": 2.0,
+    "rate-4": 4.0
+  },
+  "trace_hashes": {
+    "sphinx-doc__sphinx-8551": "475dbcc4893ba6f2b6e6a4319f23236c8adb63082addf283691e6086cdc1b61d",
+    "django__django-11239": "70bd0af70205aa8f754e5632924bf9e4bdc25af3418462ba4c21961ccc9f37fa",
+    "matplotlib__matplotlib-23412": "b6821bbaa9b2719edcce0367ad5bd23336ddc676fe275dfdcca57fbe39c0f857",
+    "sphinx-doc__sphinx-8459": "a73d959c3e436ba163be6096e1603c07eff2391d0ce3912e07a4b719206f83d6",
+    "pydata__xarray-3993": "3fa9fd8ee89e10f4757a2e3775caa5dc483855a01ba4f016021d92f937b3434b",
+    "astropy__astropy-13236": "481259b79fb8c1f1a54abbc7f4deb57e279bc685819739b439d90bf77a007198",
+    "django__django-11087": "62c9ca0ea96d9e20d877cd8fb26f2bd97ad344cdf3d66a6cdf78a86f91c76fe1",
+    "sphinx-doc__sphinx-9461": "6d50ff32e1c4f073a5a6fb3fae14bfe5791089983f81023cb17ee474730bf2e0",
+    "scikit-learn__scikit-learn-25973": "eea880d1925ee241f1ad77b050315de5f5bb87080cbbb8ea19c12ae212453de4",
+    "pytest-dev__pytest-7432": "49bc995068eae29727ecf4060d72fa9d67c3fcf450ba6208dbae2dc63b91a4a6",
+    "sympy__sympy-13647": "6bd0b3a769f8f277a1e7c9fe07d936a7c661afa90b4bc94620d6a696e7c6a297",
+    "sympy__sympy-12489": "c245c1c3acfeaaade8d4b252c6b3febd9c6fc074e13cfa7aca4e18f2c8ad2aa6",
+    "matplotlib__matplotlib-23314": "cfef4355a9e0a3ac5d951200220294a396b59a9501d7605f3a899851bed6feab",
+    "astropy__astropy-14182": "94f356d23775eed0e43df30c73e208c426250f941cd364998af2a852b9bd82d3",
+    "pydata__xarray-6599": "90ce8a9d4857e64fbb2521c04159aa303f14c3e2925405dcf03638712f246aa3",
+    "django__django-13109": "0e5d95e4f5a26a374a1fee78d838710526bb7dda25f27655dd90aae3d3ee8955",
+    "pydata__xarray-4356": "4ce50b4a40bfae333f4aef8ddbb513ee1ecaae646cecc13e5184306ef3ec1d66",
+    "matplotlib__matplotlib-22719": "f94668883abcc852e3aeb83049a60d85752c477af59208d6e0b5b226670c53d7",
+    "pytest-dev__pytest-7982": "9acb2dbd1c18e4e47f5f8ce2274df972787c951bcd1e6b39d95092005fc28599",
+    "sympy__sympy-19495": "0cd822f9d7ef9cceb8645634c5e33a1466b715db09390168fd1b50c972edfae1",
+    "scikit-learn__scikit-learn-13135": "9f6d6ed4a1e720031fb961227473835259e2e4e0b85496fb3dbda17bc30359b3",
+    "scikit-learn__scikit-learn-9288": "ccf52ade59a635e379bd7de3724638c9b1344ff44a1b0da3ed9e42ede64484d1",
+    "pytest-dev__pytest-7324": "4d711ff8d3115036edd1754a10fdff71b9647299c4ea65625a452fffbf66ff80",
+    "astropy__astropy-14365": "7c10a61922abce79976da91e504cf7c3ca7987e74633a6c4749d743aa23c5a0a"
+  }
+}

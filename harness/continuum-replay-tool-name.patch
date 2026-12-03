@@ -1,0 +1,18 @@
+diff --git a/vllm/v1/core/estimate_with_func.py b/vllm/v1/core/estimate_with_func.py
+--- a/vllm/v1/core/estimate_with_func.py
++++ b/vllm/v1/core/estimate_with_func.py
+@@ -177,9 +177,10 @@ class ToolCallEstimator:
+     def request_finished(self, request: Request) -> None:
+         logger.info(f"Request job id finishing: {request.job_id}, time is {time.time()}")
+-
+-        # Detokenize output and parse function call
+-        this_func_call = None
+-        if self.tokenizer is not None and len(request.output_token_ids) > 0:
++
++        # keep replay metadata when supplied, otherwise detect the tool from the output
++        this_func_call = request.this_func_call
++        if (this_func_call is None and self.tokenizer is not None
++                and len(request.output_token_ids) > 0):
+             try:
+                 # Detokenize the output tokens
+                 output_text = self.tokenizer.decode(

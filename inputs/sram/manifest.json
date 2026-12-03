@@ -1,0 +1,33 @@
+{
+  "trace_source": "ngspice 6T SRAM access-width sizing (scripted controller)",
+  "trace_hashes": {
+    "sram-load-028": "e71015923b0e9ed7db1a72046a27e9fc7731b1f882cfa355943ce7110bee3869",
+    "sram-load-030": "80a2a79c579c758b1c19145dda0e2a1e3855247dff8a096f650427185d39715e",
+    "sram-load-032": "876f10c290c4fb58443c625d3abd2030b53fc3b40949912846d567dfe5043ff1",
+    "sram-load-034": "dc667a972eb7f54210d7ac6cd2e459a078ed116f9a9a3edde668d2ba43d9c65e",
+    "sram-load-036": "ba133de05344f0aea5c9029d70826ba24da7d38ffbdbf6047da9262f66e6d453",
+    "sram-load-038": "bcabbcfd53d38af092bacd175491371544e56d076c3219d91e1eabb0e8002419",
+    "sram-load-040": "0dd1e66543b6c13e0fd2edbfd932d736eeb7c3efaf0e27017fb7213e803cd2ce",
+    "sram-load-042": "ef021ad38b09623f487e263027bc91de43666dad23d2ae54e8d4bcbfb6c12868",
+    "sram-load-044": "0904377d7b76d2d3d7071f45d02ebe1947c805a3def4a57aab2f985e1cee2fb5",
+    "sram-load-046": "cdc3376f8d7190274424f3e3cd4f6bfa02f8a3b47cfe734b7416a9725c061f73",
+    "sram-load-048": "19dacb48c3d0054c9d3bf170109487ad96909173248a4f37f19b78c80f46b3b2",
+    "sram-load-050": "e7362f9dc2df02367abaf54ca0db0410a9ad71d2276716c0b67cacac30f35404",
+    "sram-load-052": "6f9136486d9413d69828188e268ab87031a89aa66c05b33d1634739dd9db321a",
+    "sram-load-054": "2f9689e504b66d6eb91246d4e523aa41e89abcb452184b4b6c295a420a4bf352",
+    "sram-load-056": "26f6e59b500de52e61ae9683a8d5f31bc9fca4733b5aeb33a1a119caa099b5fc",
+    "sram-load-058": "148e185eb6d6bb89724eb0c48dc86d740f335df5af4adab236d18426cf292391",
+    "sram-load-060": "8c29007ebf72ca032eb4ba8c9c01101da3d157a3af000d6b4b53726b4d1c547f",
+    "sram-load-062": "164b2d435d6312c4d2e5b0b953bff94304039928df87f27ca9db707fa7042b60",
+    "sram-load-064": "8b5d43841199caab9309e62bf34b95b4c2200ea4d3d77d961b8fc4dfa8332d2f",
+    "sram-load-066": "002f94c50f44555318cc24f3ff4b60e9900f23918db2e0af2d5741aa491cc3e1",
+    "sram-load-068": "0b8887487ac670487e064d96a21832361d3a0af31a0b4b5771511ce401a906ab",
+    "sram-load-070": "a50c2b30bc780edd35be82c4e9d61fef4a2ab0428f87a700721aaefb886a9617",
+    "sram-load-072": "0b3c0810c5562b0e21ae694b185e27fa08c411e73cd0bfbc459b13fe9673bf4f",
+    "sram-load-074": "797989efbc66125d37b772938e603bd7d8b36a91ec94d33c3fc6f414cf47650c"
+  },
+  "seed": 6811,
+  "arrival_rates": {
+    "ngspice": 7.0
+  }
+}
